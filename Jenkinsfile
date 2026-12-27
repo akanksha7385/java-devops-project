@@ -1,3 +1,4 @@
+```groovy
 pipeline {
     agent any
 
@@ -25,6 +26,20 @@ pipeline {
             }
         }
 
+        stage('SonarQube Analysis') {
+            steps {
+                echo 'Starting SonarQube code analysis'
+
+                withSonarQubeEnv('SonarQube') {
+                    sh '''
+                        mvn sonar:sonar \
+                        -Dsonar.projectKey=java-devops-project \
+                        -Dsonar.projectName=java-devops-project
+                    '''
+                }
+            }
+        }
+
         stage('Archive Artifact') {
             steps {
                 echo 'Archiving Maven JAR file'
@@ -47,3 +62,4 @@ pipeline {
         }
     }
 }
+```
