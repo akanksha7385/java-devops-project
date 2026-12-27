@@ -1,5 +1,7 @@
 
 
+
+
 pipeline {
     agent any
 
@@ -47,6 +49,13 @@ pipeline {
                 archiveArtifacts artifacts: 'target/*.jar', fingerprint: true
             }
         }
+
+        stage('Docker Build') {
+            steps {
+                echo 'Building Docker image'
+                sh 'docker build -t java-devops-app:latest .'
+            }
+        }
     }
 
     post {
@@ -63,4 +72,3 @@ pipeline {
         }
     }
 }
-
