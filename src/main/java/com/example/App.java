@@ -1,13 +1,22 @@
+
 package com.example;
 
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@SpringBootApplication
+@RestController
 public class App {
 
     public static void main(String[] args) {
+        SpringApplication.run(App.class, args);
+    }
 
-        System.out.println("================================");
-        System.out.println(" Welcome to Java DevOps Project ");
-        System.out.println(" Application deployed successfully!");
-        System.out.println("================================");
-
+    @GetMapping("/")
+    public String home() {
+        return "Welcome to Java DevOps Project! Application deployed successfully on Spring Boot.";
     }
 }
+
