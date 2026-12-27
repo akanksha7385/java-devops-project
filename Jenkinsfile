@@ -1,9 +1,12 @@
 
 
-
-
 pipeline {
     agent any
+
+    environment {
+        DOCKER_IMAGE = '7385646304/java-devops-app'
+        MINIKUBE_HOST = '172.31.9.202'
+    }
 
     stages {
 
@@ -45,22 +48,59 @@ pipeline {
 
         stage('Archive Artifact') {
             steps {
-                echo 'Archiving Maven JAR file'
-                archiveArtifacts artifacts: 'target/*.jar', fingerprint: true
+                archiveArtifacts artifacts: 'target/*.jar',
+                    fingerprint: true
             }
         }
 
         stage('Docker Build') {
             steps {
-                echo 'Building Docker image'
-                sh 'docker build -t java-devops-app:latest .'
+                sh '''
+                    docker build -t $DOCKER_IMAGE:$BUILD_NUMBER .
+                '''
+            }
+        }
+
+        stage('Docker Hub Push') {
+            steps {
+                withCredentials([usernamePassword(
+                    credentialsId: 'dockerhub-credentials',
+                    usernameVariable: 'DOCKER_USER',
+                    passwordVariable: 'DOCKER_PASS'
+                )]) {
+                    sh '''
+                        echo "$DOCKER_PASS" | docker login \
+                            -u "$DOCKER_USER" --password-stdin
+
+                        docker push $DOCKER_IMAGE:$BUILD_NUMBER
+                        docker tag $DOCKER_IMAGE:$BUILD_NUMBER \
+                            $DOCKER_IMAGE:latest
+                        docker push $DOCKER_IMAGE:latest
+
+                        docker logout
+                    '''
+                }
+            }
+        }
+
+        stage('Kubernetes Deployment') {
+            steps {
+                sshagent(credentials: ['minikube-ssh-key']) {
+                    sh '''
+                        ssh -o StrictHostKeyChecking=yes \
+                            ubuntu@$MINIKUBE_HOST \
+                            "kubectl set image deployment/java-devops-app \
+                            java-devops-container=$DOCKER_IMAGE:$BUILD_NUMBER && \
+                            kubectl rollout status deployment/java-devops-app --timeout=180s"
+                    '''
+                }
             }
         }
     }
 
     post {
         success {
-            echo 'Java application pipeline completed successfully!'
+            echo 'Application successfully built, pushed and deployed!'
         }
 
         failure {
@@ -72,3 +112,5 @@ pipeline {
         }
     }
 }
+
+
