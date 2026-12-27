@@ -1,4 +1,5 @@
 
+
 pipeline {
     agent any
 
@@ -32,7 +33,7 @@ pipeline {
 
                 withSonarQubeEnv('SonarQube') {
                     sh '''
-                        mvn sonar:sonar \
+                        mvn org.sonarsource.scanner.maven:sonar-maven-plugin:5.3.0.6276:sonar \
                         -Dsonar.projectKey=java-devops-project \
                         -Dsonar.projectName=java-devops-project
                     '''
